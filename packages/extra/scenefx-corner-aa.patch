@@ -1,0 +1,6 @@
+diff --git a/render/fx_renderer/shaders/corner_alpha.frag b/render/fx_renderer/shaders/corner_alpha.frag
+--- a/render/fx_renderer/shaders/corner_alpha.frag
++++ b/render/fx_renderer/shaders/corner_alpha.frag
+@@ -55,1 +55,1 @@
+-	float result = smoothstep(0.0, 1.0, dist);
++	float result = clamp(0.5 + dist, 0.0, 1.0);

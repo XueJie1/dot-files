@@ -1,0 +1,21 @@
+--- a/sway/desktop/output.c
++++ b/sway/desktop/output.c
+@@ -194,10 +194,15 @@
+ 
+ static enum wlr_scale_filter_mode get_scale_filter(struct sway_output *output,
+ 		struct wlr_scene_buffer *buffer) {
+-	// if we are scaling down, we should always choose linear
++	// Compare the destination in physical pixels. dst_* is in layout
++	// coordinates while the buffer is in physical pixels, so a
++	// fractional-scale client (e.g. 1.25x) has a buffer that matches the
++	// physical destination exactly. Forcing bilinear there blurs the window.
+ 	if (buffer->dst_width > 0 && buffer->dst_height > 0 && (
+-			buffer->dst_width < buffer->WLR_PRIVATE.buffer_width ||
+-			buffer->dst_height < buffer->WLR_PRIVATE.buffer_height)) {
++			buffer->dst_width * output->wlr_output->scale + 0.5 <
++				buffer->WLR_PRIVATE.buffer_width ||
++			buffer->dst_height * output->wlr_output->scale + 0.5 <
++				buffer->WLR_PRIVATE.buffer_height)) {
+ 		return WLR_SCALE_FILTER_BILINEAR;
+ 	}
+ 

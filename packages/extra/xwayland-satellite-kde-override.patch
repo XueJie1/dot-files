@@ -1,0 +1,66 @@
+diff --git a/src/xstate/mod.rs b/src/xstate/mod.rs
+index 6f08eb9..d4310be 100644
+--- a/src/xstate/mod.rs
++++ b/src/xstate/mod.rs
+@@ -930,6 +930,7 @@ xcb::atoms_struct! {
+     struct WindowTypes {
+         ty => b"_NET_WM_WINDOW_TYPE" only_if_exists = false,
+         normal => b"_NET_WM_WINDOW_TYPE_NORMAL" only_if_exists = false,
++        kde_override => b"_KDE_NET_WM_WINDOW_TYPE_OVERRIDE" only_if_exists = false,
+         dialog => b"_NET_WM_WINDOW_TYPE_DIALOG" only_if_exists = false,
+         drag_n_drop => b"_NET_WM_WINDOW_TYPE_DND" only_if_exists = false,
+         splash => b"_NET_WM_WINDOW_TYPE_SPLASH" only_if_exists = false,
+@@ -1158,6 +1159,15 @@ impl WindowRoleHeuristics {
+             return WindowRole::Popup;
+         }
+ 
++        // KDE applications (notably WPS Office) mark popup menus and floating
++        // toolbars with _KDE_NET_WM_WINDOW_TYPE_OVERRIDE while also listing a
++        // standard _NET_WM_WINDOW_TYPE such as NORMAL. Treat these as popups so
++        // the compositor keeps the position the client asked for instead of
++        // centering them as toplevels.
++        if self.window_types.contains(&window_atoms.kde_override) {
++            return WindowRole::Popup;
++        }
++
+         let mut motif_no_decor = false;
+         if let Some(hints) = self.motif_wm_hints {
+             motif_no_decor = hints.decorations.is_some_and(|d| d.is_clientside());
+diff --git a/src/xstate/tests.rs b/src/xstate/tests.rs
+index d59099c..b791914 100644
+--- a/src/xstate/tests.rs
++++ b/src/xstate/tests.rs
+@@ -15,6 +15,7 @@ impl WindowTypes {
+             utility: Atom::new(0x109),
+             tooltip: Atom::new(0x109),
+             combo: Atom::new(0x10a),
++            kde_override: Atom::new(0x10b),
+         }
+     }
+ }
+@@ -190,6 +191,25 @@ mod window_role_heuristics {
+         assert_eq!(win.guess_window_role(&win_types), WindowRole::Popup);
+     }
+ 
++    // WPS Office marks popup menus and floating toolbars with
++    // _KDE_NET_WM_WINDOW_TYPE_OVERRIDE while also listing a standard window
++    // type, and asks for an explicit position.
++    #[test]
++    fn wps_kde_override_popup() {
++        let win_types = WindowTypes::new();
++        let wm_normal_hints = WmNormalHints::new()
++            .user_pos(480, 400)
++            .min_size(346, 77)
++            .max_size(346, 77);
++        let win = WindowRoleHeuristics {
++            window_types: vec![win_types.kde_override, win_types.normal],
++            wm_normal_hints: Some(wm_normal_hints.into()),
++            wm_class: Some("wps-office".into()),
++            ..Default::default()
++        };
++        assert_eq!(win.guess_window_role(&win_types), WindowRole::Popup);
++    }
++
+     // https://github.com/Supreeeme/xwayland-satellite/issues/253
+     // Popup for specifying the _NET_WM_WINDOW_TYPE_POPUP_MENU window type
+     #[test]

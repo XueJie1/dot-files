@@ -2,14 +2,11 @@
 # needed). One name per line; comments say why. Kept on purpose: GNOME (a fallback session), dev, yay, jq,
 # Kubernetes and database tools, media apps, the terminal toys with aliases (aliases.sh).
 
-# Old desktops and their tools: the desktop shell (Quickshell) replaced them on i3 and sway
-hyprland
-hyprshot
+# Old desktops and their tools: Hyprland (end-4/dots-hyprland) is the desktop now
 noctalia
 aylurs-gtk-shell-git
 libastal-niri-git
 xwayland-satellite
-mpvpaper
 matugen-bin
 wallust
 rofi

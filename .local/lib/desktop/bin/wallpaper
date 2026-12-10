@@ -2,7 +2,11 @@
 # Set the wallpaper with a short cross-fade, or put the last one back. On Wayland awww draws it (its
 # daemon started here when it isn't running; swaybg, without a fade, where there's no awww), on X11 feh.
 #   desktop wallpaper set <image>   fade from the current one to it, and remember it
+#   desktop wallpaper video <file>  play it with mpvpaper, on every screen, in place of awww; the
+#                                   remembered picture stays for the lock screen and comes back with
+#                                   desktop wallpaper restore or a picture picked
 #   desktop wallpaper restore       draw the remembered one (login), no fade
+#   desktop wallpaper static        stop a video, draw the remembered picture again
 #   desktop wallpaper screens       redraw the login screen's background from it
 #   desktop wallpaper next-boot     while shutting down, with wallpaper.rotate "boot": pick the next
 #                                   boot's, so the login screen and the desktop start on it (a user
@@ -107,12 +111,41 @@ next_boot() {
 	return 0
 }
 
+# mpv's options for the GPU the session draws on: its own hardware decode (Intel's VA-API, the RTX's
+# NVDEC), no cache (the video is local and loops), and mpv.conf ignored, since its vaapi-copy would
+# decode and copy back for the other GPU. The session's card is the one wlroots renders on
+# (sway-intel/sway-nvidia export WLR_RENDER_DRM_DEVICE); LIBVA_DRIVER_NAME=nvidia is the other word
+# for it, and only then the boot card, which on a hybrid laptop stays the iGPU.
+video_options() {
+	local drm="${WLR_RENDER_DRM_DEVICE:-}" driver="" card
+	if [[ -n $drm ]]; then
+		driver=$(readlink "/sys/class/drm/${drm##*/}/device/driver" 2>/dev/null || true)
+	fi
+	if [[ -z $driver && ${LIBVA_DRIVER_NAME:-} == nvidia ]]; then
+		driver="/sys/bus/pci/drivers/nvidia"
+	fi
+	if [[ -z $driver ]]; then
+		for card in /sys/class/drm/card[0-9]*; do
+			[[ $(cat "$card/device/boot_vga" 2>/dev/null) == 1 ]] || continue
+			driver=$(readlink "$card/device/driver")
+		done
+	fi
+	case ${driver##*/} in
+	nvidia) echo "hwdec=nvdec" ;;
+	i915 | xe) echo "hwdec=vaapi" ;;
+	*) echo "hwdec=auto-safe" ;;
+	esac
+}
+
 case ${1:-} in
 screens) screens ;;
 next-boot) next_boot ;;
 set)
 	[[ -f ${2:-} ]] || { echo "desktop wallpaper: not an image: ${2:-}" >&2 && exit 2; }
 	mkdir -p "$state"
+	# mpvpaper's layer would stay under the picture
+	pkill -x mpvpaper 2>/dev/null || true
+	rm -f "$state/wallpaper-video"
 	from="$(current_wallpaper)"
 	fade "$from" "$2"
 	draw "$2" fade
@@ -121,12 +154,35 @@ set)
 	screens
 	recolour
 	;;
+video)
+	[[ -f ${2:-} ]] || { echo "desktop wallpaper: not a video: ${2:-}" >&2 && exit 2; }
+	command -v mpvpaper >/dev/null || { echo "desktop wallpaper: mpvpaper is not installed" >&2 && exit 2; }
+	mkdir -p "$state"
+	# awww's layer and mpvpaper's would stack; one mpvpaper covers every screen
+	pkill -x mpvpaper 2>/dev/null || true
+	pkill -x awww-daemon 2>/dev/null || true
+	mpvpaper -f -p -o "config=no no-audio loop cache=no $(video_options)" ALL "$2" >/dev/null 2>&1
+	sleep 0.5
+	pgrep -x mpvpaper >/dev/null || { echo "desktop wallpaper: mpvpaper could not start" >&2 && exit 1; }
+	ln -sfn "$2" "$state/wallpaper-video"
+	date +%s >"$state/wallpaper-changed"
+	;;
 restore)
+	# mpvpaper is playing: awww would draw over it
+	if pgrep -x mpvpaper >/dev/null 2>&1; then exit 0; fi
+	current="$(current_wallpaper)"
+	draw "$current"
+	;;
+static)
+	mkdir -p "$state"
+	pkill -x mpvpaper 2>/dev/null || true
+	rm -f "$state/wallpaper-video"
+	date +%s >"$state/wallpaper-changed"
 	current="$(current_wallpaper)"
 	draw "$current"
 	;;
 *)
-	echo "usage: desktop wallpaper set <image> | restore | screens | next-boot" >&2
+	echo "usage: desktop wallpaper set <image> | video <file> | static | restore | screens | next-boot" >&2
 	exit 2
 	;;
 esac

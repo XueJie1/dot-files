@@ -446,6 +446,16 @@ services() { # what the desktop expects running: the login screen, Bluetooth and
 	fi
 }
 
+brightness() { # the external monitor's brightness over DDC/CI (desktop brightness): the i2c buses as /dev
+# nodes, which the seat's user may open. The laptop panel's own backlight needs none of this.
+	put etc/modules-load.d/i2c-dev.conf
+	put etc/udev/rules.d/60-i2c-dev.rules
+	((changed)) || return 0
+	sudo modprobe i2c-dev
+	sudo udevadm control --reload
+	sudo udevadm trigger --subsystem-match=i2c-dev --action=add
+}
+
 locale() { # a UTF-8 system locale: ISO-8859 (en_IN alone) breaks icons and box drawing in terminals
 	local conf=$root/etc/locale.conf gen=$root/etc/locale.gen line name value want=() set=()
 	[[ -f $conf ]] && mapfile -t set < <(grep -E '^(LANG|LC_[A-Z]+)=' "$conf")
@@ -477,11 +487,12 @@ plan() {
 	[[ -x $root/usr/bin/sddm ]] && parts+=(sddm)
 	[[ -x $root/usr/bin/virsh ]] && parts+=(libvirt)
 	[[ -x $root/usr/bin/dockerd ]] && parts+=(docker)
+	[[ -f $root/usr/bin/ddcutil ]] && parts+=(brightness)
 	echo "${parts[*]}"
 }
 
 usage() {
-	echo 'usage: system.sh [--plan | part...]   parts: memory locale services power lid timeshift grub sddm libvirt docker subvolumes' >&2
+	echo 'usage: system.sh [--plan | part...]   parts: memory locale services brightness power lid timeshift grub sddm libvirt docker subvolumes' >&2
 	echo '       system.sh grub --preview         (no args: every part that applies here; see --plan)' >&2
 	exit 2
 }
@@ -495,7 +506,7 @@ esac
 parts=("$@")
 ((${#parts[@]})) || read -ra parts <<<"$(plan)"
 for part in "${parts[@]}"; do
-	case $part in memory | locale | services | power | lid | timeshift | grub | sddm | libvirt | docker | subvolumes) ;; *) usage ;; esac
+	case $part in memory | locale | services | brightness | power | lid | timeshift | grub | sddm | libvirt | docker | subvolumes) ;; *) usage ;; esac
 done
 for part in "${parts[@]}"; do
 	changed=0
@@ -503,6 +514,7 @@ for part in "${parts[@]}"; do
 	memory) memory ;;
 	locale) locale ;;
 	services) services ;;
+	brightness) brightness ;;
 	libvirt) libvirt ;;
 	docker) docker_daemon ;;
 	lid) lid ;;

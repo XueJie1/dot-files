@@ -3,7 +3,7 @@
         "step": 5
     },
     "bar": {
-        "capsules": false,
+        "capsules": true,
         "center": [
             "clock"
         ],
@@ -12,14 +12,15 @@
             "scratchpad",
             "stats"
         ],
-        "opacity": 0.85,
+        "opacity": 0.8,
         "position": "top",
         "right": [
+            "tray",
             "battery",
             "notifications"
         ],
         "size": 40,
-        "style": "island"
+        "style": "static"
     },
     "brightness": {
         "step": 5
@@ -45,7 +46,7 @@
     },
     "idle": {
         "dim": 4,
-        "lock": 5,
+        "lock": 0,
         "off": 10
     },
     "nightLight": {
@@ -69,6 +70,9 @@
             "~/.local/share/desktop/wallpapers",
             "~/Wallpaper-Bank"
         ],
-        "rotate": "boot"
+        "rotate": "off",
+        "videoFolders": [
+            "~/videos/壁纸"
+        ]
     }
 }

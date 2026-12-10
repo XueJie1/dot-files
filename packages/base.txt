@@ -10,6 +10,9 @@ wireplumber                 wireplumber
 pipewire-audio              -
 pipewire-pulse              pipewire-pulseaudio
 brightnessctl               brightnessctl
+# the external monitor's brightness over DDC/CI (desktop brightness): alt+F4/F5, with the panel's
+# own backlight through brightnessctl
+ddcutil                     ddcutil
 playerctl                   playerctl
 mpd                         mpd
 mpc                         mpc

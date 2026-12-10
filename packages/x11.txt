@@ -13,6 +13,7 @@ aur:i3lock-color            @i3lock-color
 xsettingsd                  xsettingsd
 dex                         dex-autostart
 xorg-xset                   xset
+xorg-xsetroot               xsetroot
 xorg-xrandr                 xrandr
 # st, the X11 backup terminal: built by packages/extra/st.sh (gcc also provides cpp for xrdb #include)
 gcc                         gcc

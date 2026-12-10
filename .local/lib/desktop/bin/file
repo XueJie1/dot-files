@@ -112,13 +112,13 @@ mime="$(file --brief --mime-type -- "$file")"
 case $action in
 open)
 	if [[ -d $file ]]; then
-		exec "${TERMINAL:-kitty}" --directory "$file"
+		exec systemd-run --user --scope --collect -- "${TERMINAL:-kitty}" --directory "$file"
 	elif [[ $mime == text/html || $mime == application/xhtml+xml || $mime == application/pdf || $mime == image/svg+xml ]] && cmd="$(browser)" && [[ -n $cmd ]]; then
-		exec "$cmd" --new-tab "file://$file"
+		exec systemd-run --user --scope --collect -- "$cmd" --new-tab "file://$file"
 	elif editable "$mime"; then
-		exec "${TERMINAL:-kitty}" -e "${EDITOR:-nvim}" "$file"
+		exec systemd-run --user --scope --collect -- "${TERMINAL:-kitty}" -e "${EDITOR:-nvim}" "$file"
 	else
-		exec xdg-open "$file"
+		exec systemd-run --user --scope --collect -- xdg-open "$file"
 	fi
 	;;
 # copies go through desktop clipboard, as the shell's own do

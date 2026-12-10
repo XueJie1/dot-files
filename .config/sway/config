@@ -1,2 +1,0 @@
-# Sway runs the desktop shell (Quickshell, the same one as on i3): see desktop.conf
-include ~/.config/sway/desktop.conf

@@ -13,6 +13,16 @@ the notification popups, and the control center and clipboard panels (their wind
 screen but take the panel's shape, so clicks beside a panel reach what's below it). Full-screen
 windows that only catch clicks are left out.
 
+## Brightness
+
+One level for both screens, which have no control in common: `desktop brightness up|down|set <percent>`
+sets the laptop panel through its backlight device (brightnessctl) and the external monitor over
+DDC/CI (ddcutil, on the GPU's i2c bus). `desktop brightness get` reads the level back, from the panel
+when there is one. The monitor's bus is found once and kept in `~/.local/state/desktop/brightness-bus`.
+DDC/CI needs `i2c-dev` and an udev rule that lets the seat's user open the bus: `packages/system.sh
+brightness` installs both (and `ddcutil` is in `packages/base.txt`). The monitor has to answer DDC/CI:
+some have it off in their own menu.
+
 ## Control center
 
 A panel that drops out of the middle of the bar, in its colour: an icon sidebar of pages, a header with
@@ -64,7 +74,7 @@ and swayfx's touches for the shell. What differs underneath:
 | Idle | X's timers (`desktop idle apply`) and xss-lock | swayidle, run by the shell with the same settings |
 | Alt+Tab ends | `desktop key-release alt` watches X | the ring holds the keyboard and sees Alt let go |
 | Clipboard history | Qt's clipboard signal | `wl-paste --watch` |
-| Wallpaper | feh | awww, cross-fading (`desktop wallpaper`) |
+| Wallpaper | feh | awww, cross-fading (`desktop wallpaper`); mpvpaper for the videos |
 | Screens, touchpad | `desktop displays`, `desktop input` | sway's `outputs` and `input` |
 
 ## Launcher
@@ -156,6 +166,16 @@ again in 5 minutes (the list shows "Snoozed" meanwhile).
 the search picks rotation: never, every 5 minutes, hourly, daily or each boot; the shuffle button
 sets one at random. The images come from `wallpaper.folders` (shell.json; the repo's and
 `~/Wallpaper-Bank`), from the current theme's folder when it has some (`~/Wallpaper-Bank/nord/`).
+
+The videos come first in the same grid, with a play badge and a frame taken once for the tile: the
+folders in `wallpaper.videoFolders` (shell.json; `~/videos/壁纸`). Setting one runs
+`desktop wallpaper video <file>`, mpvpaper drawing it on every screen; awww is stopped so the two
+background layers don't stack, and the remembered picture stays underneath (the lock screen and sddm
+read it). mpv decodes on the session's GPU: VA-API in the Intel session, NVDEC in the NVIDIA one,
+which the command tells apart by `WLR_RENDER_DRM_DEVICE` (`sway-intel`/`sway-nvidia` export it);
+it also runs without a cache and without mpv.conf, whose `vaapi-copy` would decode on the other
+GPU and copy back. Picking an image stops mpvpaper again, as does `desktop wallpaper static`;
+`desktop wallpaper restore` leaves a video playing.
 
 Each boot's wallpaper is picked as the system shuts down, not at login: a user service
 (`desktop-wallpaper-next`) runs `desktop wallpaper next-boot`, which sets the next one and redraws the

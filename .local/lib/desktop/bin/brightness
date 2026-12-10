@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Both screens' brightness, which have no control in common: the laptop panel is the backlight class
+# device its iGPU drives (brightnessctl), the external monitor answers DDC/CI over the GPU's i2c bus
+# (ddcutil). One level for both, as a laptop's keys do it: Alt+F4/F5 run this through the shell, which
+# shows where it got to.
+#   desktop brightness up | down | set <percent> | get
+# `get` prints the level (0-99), from the panel when there is one, else from the monitor.
+set -euo pipefail
+state="${XDG_STATE_HOME:-$HOME/.local/state}/desktop"
+bus_file="$state/brightness-bus" # the monitor's i2c bus, found once (a detect takes a second)
+step="${DESKTOP_BRIGHTNESS_STEP:-5}"
+
+panel_percent() { # the laptop panel's level, when the machine has a backlight
+	local line cur max
+	line=$(brightnessctl -m -c backlight 2>/dev/null | head -1) || return 1
+	[[ -n $line ]] || return 1
+	cur=$(cut -d, -f3 <<<"$line") max=$(cut -d, -f5 <<<"$line")
+	[[ ${max:-0} -gt 0 ]] || return 1
+	printf '%d' $((cur * 100 / max))
+}
+
+panel_set() { brightnessctl -q -c backlight set "$1%" 2>/dev/null; }
+
+monitor_bus() { # the monitor's bus: the first DDC/CI display that isn't the laptop panel itself
+	command -v ddcutil >/dev/null 2>&1 || return 1
+	if [[ -s $bus_file ]]; then
+		cat "$bus_file"
+		return 0
+	fi
+	local bus
+	# a detect lists the laptop panel too (its own DDC bus answers, but it takes no DDC/CI)
+	bus=$(timeout 20 ddcutil detect 2>/dev/null | awk '
+		/^(Display|Invalid display)/ { list = ($1 == "Display"); bus = ""; next }
+		/I2C bus:/ { line = $0; sub(/.*\/dev\/i2c-/, "", line); bus = line; next }
+		/DRM_connector:/ && bus != "" {
+			if (list && $2 !~ /(eDP|LVDS|DSI)/) { print bus; exit }
+			bus = ""
+		}') || return 1
+	[[ -n $bus ]] || return 1
+	mkdir -p "$state" && printf '%s\n' "$bus" >"$bus_file"
+	printf '%s' "$bus"
+}
+
+monitor_get() {
+	local bus
+	bus=$(monitor_bus) || return 1
+	ddcutil --bus "$bus" --brief getvcp 10 2>/dev/null | awk 'NF >= 4 { print $4 }'
+}
+
+monitor_set() { # <percent>: one ddcutil at a time, so a burst of key presses ends where it was asked to
+	local bus
+	bus=$(monitor_bus) || return 0
+	mkdir -p "$state"
+	(
+		flock -w 20 9
+		ddcutil --bus "$bus" --noverify setvcp 10 "$1" >/dev/null 2>&1
+	) 9>"$state/brightness.lock" || rm -f "$bus_file" # the bus moved (another monitor, another cable): find it again
+}
+
+current() {
+	local level
+	level=$(panel_percent) || level=$(monitor_get) || return 1
+	printf '%s' "$level"
+}
+
+apply() { # <percent>: both screens, the panel at once and the monitor behind it
+	local level=$1
+	if ((level < 1)); then level=1; fi
+	if ((level > 100)); then level=100; fi
+	panel_set "$level" || true
+	monitor_set "$level" &
+	printf '%s\n' "$level"
+	wait
+}
+
+case ${1:-} in
+get) current || exit 1 ;;
+up | down)
+	level=$(current) || exit 1
+	if [[ $1 == up ]]; then level=$((level + step)); else level=$((level - step)); fi
+	apply "$level"
+	;;
+set)
+	[[ ${2:-} =~ ^[0-9]+$ ]] || { echo "usage: desktop brightness set <percent>" >&2 && exit 2; }
+	apply "$2" >/dev/null
+	;;
+*) echo "usage: desktop brightness up | down | set <percent> | get" >&2 && exit 2 ;;
+esac

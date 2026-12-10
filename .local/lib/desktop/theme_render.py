@@ -106,6 +106,10 @@ def variables(theme, family, mode, state):
         "gtk_theme": "adw-gtk3-dark" if dark else "adw-gtk3",
         "color_scheme": "prefer-dark" if dark else "prefer-light",
         "icon_theme": f"Tela-circle-blue-{mode}",
+        # The cursor is session state, not part of the colour theme: follow the
+        # desktop session so GTK/xsettingsd never disagree with the compositor.
+        "cursor_theme": os.environ.get("XCURSOR_THEME", "fireflys-pixel-cursors"),
+        "cursor_size": os.environ.get("XCURSOR_SIZE", "32"),
     }
     for m in MODES:
         for key, colour in {**theme[m]["ui"], **theme[m]["ansi"]}.items():
@@ -120,6 +124,8 @@ def variables(theme, family, mode, state):
 def fingerprint(family, mode, state):
     """Everything a render depends on; an unchanged fingerprint means an identical render."""
     h = hashlib.sha256(f"{family}\0{mode}\0{state}\0".encode())
+    h.update(f"{os.environ.get('XCURSOR_THEME', 'fireflys-pixel-cursors')}\0"
+             f"{os.environ.get('XCURSOR_SIZE', '32')}\0".encode())
     h.update(Path(__file__).read_bytes())  # the renderer itself
     h.update(path_of(family).read_bytes())
     for target in targets():

@@ -1,0 +1,52 @@
+From 2a930dd168555bc791a8293f29abecfac6039b99 Mon Sep 17 00:00:00 2001
+From: Georg Lauterbach <44545919+georglauterbach@users.noreply.github.com>
+Date: Tue, 13 Oct 2026 21:35:34 +0200
+Subject: [PATCH] fix(fx_pass): round clip region cutout inwards
+
+pixman_region32_init_rect takes integers, so apply_clip_region truncated
+the 0.3 * radius margin of the cutout rectangle. Truncation removes the
+margin entirely at the left and top edges. The cutout then covers the
+top-left rounded corner, which loses its anti-aliased pixels.
+
+Round the origin up and the far edge down so the cutout never overlaps a
+rounded corner. The fix covers all callers: textures, rects, rounded
+rects, and box shadows.
+
+Fixes #227
+Refs wlrfx/swayfx#399
+
+Signed-off-by: Georg Lauterbach <44545919+georglauterbach@users.noreply.github.com>
+---
+ render/fx_renderer/fx_pass.c | 15 ++++++++-------
+ 1 file changed, 8 insertions(+), 7 deletions(-)
+
+diff --git a/render/fx_renderer/fx_pass.c b/render/fx_renderer/fx_pass.c
+index b75647b..b207c88 100644
+--- a/render/fx_renderer/fx_pass.c
++++ b/render/fx_renderer/fx_pass.c
+@@ -332,14 +332,15 @@ static bool apply_clip_region(pixman_region32_t *clip_region,
+ 		float left = fmax(corners->top_left, corners->bottom_left);
+ 		float right = fmax(corners->top_right, corners->bottom_right);
+ 
++		// Round inwards: truncating would overlap the top-left rounded corners
++		int x1 = ceil(clipped_region_box->x + left * 0.3);
++		int y1 = ceil(clipped_region_box->y + top * 0.3);
++		int x2 = floor(clipped_region_box->x + clipped_region_box->width - right * 0.3);
++		int y2 = floor(clipped_region_box->y + clipped_region_box->height - bottom * 0.3);
++
+ 		pixman_region32_t user_clip_region;
+-		pixman_region32_init_rect(
+-			&user_clip_region,
+-			clipped_region_box->x + (left * 0.3),
+-			clipped_region_box->y + (top * 0.3),
+-			fmax(clipped_region_box->width - (left + right) * 0.3, 0),
+-			fmax(clipped_region_box->height - (top + bottom) * 0.3, 0)
+-		);
++		pixman_region32_init_rect(&user_clip_region, x1, y1,
++			x2 > x1 ? x2 - x1 : 0, y2 > y1 ? y2 - y1 : 0);
+ 		pixman_region32_subtract(clip_region, clip_region, &user_clip_region);
+ 		pixman_region32_fini(&user_clip_region);
+ 		return true;
+-- 
+2.56.0
+

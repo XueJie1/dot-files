@@ -29,6 +29,8 @@ if [[ -n ${WAYLAND_DISPLAY:-} ]]; then
 		bad "lock: the shell doesn't answer" "desktop reload"
 	elif jq -e '(.curtain or .locked) and (.secure | not)' <<<"$state" >/dev/null; then
 		bad "lock: stuck half-way ($state)" "desktop reload"
+	elif jq -e '.mayLock == false' <<<"$state" >/dev/null; then
+		bad "lock: no screen to lock on (the compositor has no output)" "nothing locks until it has one: restart the session"
 	else
 		ok "lock ready"
 	fi

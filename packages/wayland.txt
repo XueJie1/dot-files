@@ -1,10 +1,19 @@
-# SwayFX / Wayland session. Columns: arch  fedora (format: see base.txt)
-@swayfx                     @swayfx
+# Wayland session (Hyprland is the desktop; these are the shared Wayland tools).
+# Columns: arch  fedora (format: see base.txt)
+# Firefly cursor theme lacks names Qt/GTK ask for; aliases them so apps do not
+# fall back to the system default theme (which inherits Elysia)
+@firefly-cursors            @firefly-cursors
+# the Xwayland server: built with the local hidpi-cursor and KDE-override patches, installed
+# outside pacman's reach, so upgrades of the system package never drop the patches
+@xwayland-satellite         @xwayland-satellite
 foot                        foot
 swayidle                    swayidle
 swaylock                    swaylock
 # the wallpaper (desktop wallpaper): awww fades between them; Fedora has no awww, swaybg cuts
 awww                        swaybg
+# the dynamic wallpaper (desktop wallpaper video, the picker's videos): mpv drawing in a background
+# layer, all screens at once
+aur:mpvpaper                -
 grim                        grim
 slurp                       slurp
 wl-clipboard                wl-clipboard

@@ -4,12 +4,46 @@
 # Xwayland), where the shell's panels can't work.
 set -euo pipefail
 [[ -z ${WAYLAND_DISPLAY:-} ]] || export QT_QPA_PLATFORM=wayland
+# systemd --user outlives a sway session and keeps the previous session's SWAYSOCK. The shell is
+# started from graphical-session.target, often before sway has imported its own environment, so it
+# would drive a dead socket: no workspace highlight, and the power menu's logout does nothing.
+# Take the socket that exists now instead of the inherited value.
+runtime=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+sock=""
+for _ in $(seq 1 30); do
+	sock=$(ls -t "$runtime"/sway-ipc.*.sock 2>/dev/null | head -n1 || true)
+	[[ -n $sock ]] && break
+	sleep 0.1
+done
+[[ -n $sock ]] && export SWAYSOCK=$sock
+# Ensure Qt6 inside the systemd service finds the configured icon theme (Tela-circle) via qt6ct,
+# even when graphical-session.target started before shell/env.sh exported QT_QPA_PLATFORMTHEME.
+export QT_QPA_PLATFORMTHEME="${QT_QPA_PLATFORMTHEME:-qt5ct}"
+# Keep jemalloc from pre-reserving tens of MB across per-CPU arenas and Transparent HugePages.
+export MALLOC_CONF="${MALLOC_CONF:-narenas:2,dirty_decay_ms:1000,muzzy_decay_ms:1000,metadata_thp:disabled}"
+# Do not use fcitx Qt IM module inside the shell: fcitx5's candidate popup has a wlr_layer_surface_v1
+# parent rather than an xdg_surface, which triggers a fatal Wayland protocol error ("xdg_popup has no
+# parent") and crashes the shell. Qt's native Wayland text-input-v3 works cleanly on layer surfaces.
+unset QT_IM_MODULE
 
 # Hybrid laptops: the shell draws on the GPU the screen hangs off. When that isn't NVIDIA, Mesa's EGL
 # alone, else NVIDIA's driver loads as well (~65 MB more, for nothing).
+#
+# The GPU the screen hangs off is the compositor's render node when it says (sway-nvidia and
+# sway-intel export WLR_RENDER_DRM_DEVICE), and only then the boot VGA card: on a hybrid laptop
+# boot_vga stays the iGPU even in the session that runs on the RTX, and the shell would then render on
+# the wrong card. Its buffers reach the compositor as garbage (the settings window showed sheared
+# bands instead of its rows), while the bar's layer surfaces happened to survive.
 drm="${DESKTOP_DRM_DIR:-/sys/class/drm}" mesa="${DESKTOP_EGL_DIR:-/usr/share/glvnd/egl_vendor.d}/50_mesa.json"
-for card in "$drm"/card[0-9]*; do
-	[[ $(cat "$card/device/boot_vga" 2>/dev/null) == 1 ]] || continue
-	[[ $(readlink "$card/device/driver") == */nvidia || ! -f $mesa ]] || export __EGL_VENDOR_LIBRARY_FILENAMES="$mesa"
-done
+driver=""
+if [[ -n ${WLR_RENDER_DRM_DEVICE:-} ]]; then
+	driver=$(readlink "$drm/${WLR_RENDER_DRM_DEVICE##*/}/device/driver" 2>/dev/null || true)
+fi
+if [[ -z $driver ]]; then
+	for card in "$drm"/card[0-9]*; do
+		[[ $(cat "$card/device/boot_vga" 2>/dev/null) == 1 ]] || continue
+		driver=$(readlink "$card/device/driver")
+	done
+fi
+[[ ${driver:-} == */nvidia || ! -f $mesa ]] || export __EGL_VENDOR_LIBRARY_FILENAMES="$mesa"
 exec qs -c desktop

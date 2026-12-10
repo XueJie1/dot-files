@@ -1,0 +1,4 @@
+# DDC/CI without root: the monitor's brightness (desktop brightness, Alt+F4/F5) over ddcutil.
+# uaccess gives the logged-in seat's user the bus; GROUP=video covers a session that has no seat ACL
+# (an SSH shell, a service), whose user is in video here anyway.
+KERNEL=="i2c-[0-9]*", SUBSYSTEM=="i2c-dev", TAG+="uaccess", GROUP="video", MODE="0660"
