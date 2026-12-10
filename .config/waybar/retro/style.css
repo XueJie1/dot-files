@@ -1,0 +1,112 @@
+@define-color bg #101519;
+@define-color fg #c9d3d5;
+@define-color dim #89999e;
+@define-color rule #35454a;
+@define-color cyan #77cbd1;
+@define-color amber #eac275;
+@define-color alarm #f28a83;
+
+* {
+  border: none;
+  border-radius: 0;
+  min-height: 0;
+  font-family: "JetBrainsMono Nerd Font", monospace;
+  font-size: 12px;
+}
+
+window#waybar {
+  background: @bg;
+  color: @fg;
+  border-bottom: 1px solid @rule;
+}
+
+#tags button {
+  min-width: 24px;
+  padding: 0;
+  background: transparent;
+  color: @dim;
+  border-top: 2px solid transparent;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+#tags button.occupied {
+  border-top-color: @cyan;
+  color: @fg;
+}
+
+#tags button:hover {
+  background: @rule;
+  color: @fg;
+}
+
+#tags button.focused {
+  background: @cyan;
+  color: @bg;
+}
+
+#tags button.urgent {
+  background: @alarm;
+  border-top-color: @alarm;
+  color: @bg;
+}
+
+#window {
+  min-width: 32px;
+  padding: 0 6px;
+  border-left: 1px solid @rule;
+  color: @amber;
+}
+
+#tray,
+#cpu,
+#memory,
+#network,
+#pulseaudio,
+#backlight,
+#battery,
+#clock {
+  padding: 0 8px;
+  border-left: 1px solid @rule;
+}
+
+#tray widget > image {
+  -gtk-icon-shadow: 0 0 1px rgba(201, 211, 213, 0.6);
+}
+
+#network,
+#pulseaudio {
+  min-width: 44px;
+}
+
+#network.disconnected,
+#pulseaudio.muted {
+  color: @dim;
+}
+
+#battery.charging,
+#battery.plugged {
+  color: @cyan;
+}
+
+#battery.warning:not(.charging):not(.plugged) {
+  color: @amber;
+}
+
+#battery.critical:not(.charging):not(.plugged) {
+  color: @alarm;
+}
+
+#clock {
+  background: @amber;
+  color: @bg;
+}
+
+tooltip {
+  background: @bg;
+  border: 1px solid @rule;
+}
+
+tooltip label {
+  color: @fg;
+}

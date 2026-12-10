@@ -1,0 +1,86 @@
+/* Adapted from ashish-kus/waybar-minimal (src/style.css), GPL-2.0. See LICENSE. */
+* {
+  border: none;
+  font-size: 14px;
+  font-family: "JetBrainsMono Nerd Font", sans-serif;
+}
+
+window#waybar {
+  background: transparent;
+  color: #ffffff;
+}
+
+.modules-left,
+.modules-center,
+.modules-right {
+  /* Keep the bar height without forcing a minimum height on GTK menu parts. */
+  min-height: 25px;
+  margin-top: 2px;
+  background: #000000;
+}
+
+.modules-left { border-radius: 0 15px 15px 0; }
+.modules-center { padding: 0 15px; border-radius: 15px; }
+.modules-right { padding-left: 5px; border-radius: 15px 0 0 15px; }
+
+#custom-logo { padding: 0 10px; }
+
+#battery,
+#custom-colorpicker,
+#bluetooth,
+#pulseaudio,
+#network,
+#disk,
+#memory,
+#backlight,
+#cpu,
+#temperature,
+#idle_inhibitor,
+#tray,
+#window,
+#clock {
+  padding: 0 5px;
+}
+
+#network {
+  /* Nerd Font network glyphs can extend beyond their layout width. */
+  padding-right: 10px;
+}
+
+#tags button {
+  min-width: 0;
+  min-height: 25px;
+  padding: 0 4px;
+  color: #888888;
+  background: transparent;
+  box-shadow: none;
+}
+
+#tags button.occupied { color: #ffffff; }
+#tags button.focused { color: #5fd1fa; }
+#tags button.urgent { color: #f53c3c; }
+
+#temperature.critical,
+#pulseaudio.muted { color: #ff0000; }
+
+#clock { color: #5fd1fa; }
+
+#battery.charging:not(.power) { background-color: #26a65b; }
+
+#battery.warning:not(.charging):not(.power) {
+  background-color: #ffbe61;
+  color: #000000;
+}
+
+#battery.critical:not(.charging):not(.power) {
+  background-color: #f53c3c;
+  color: #ffffff;
+  animation: blink 0.5s linear infinite alternate;
+}
+
+@keyframes blink {
+  to {
+    background-color: #ffffff;
+    color: #000000;
+  }
+}

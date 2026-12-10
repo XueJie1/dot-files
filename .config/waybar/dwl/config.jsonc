@@ -1,0 +1,95 @@
+// Adapted from ashish-kus/waybar-minimal (src/config), GPL-2.0. See LICENSE.
+{
+  "layer": "top",
+  "position": "top",
+  "modules-left": ["custom/logo", "clock", "disk", "memory", "cpu", "temperature", "battery#power", "dwl/window"],
+  "modules-center": ["dwl/tags"],
+  "modules-right": ["tray", "backlight", "idle_inhibitor", "custom/colorpicker", "bluetooth", "pulseaudio", "network", "battery"],
+  "reload_style_on_change": true,
+
+  "custom/logo": {
+    "format": "",
+    "tooltip": false,
+    "on-click": "fuzzel"
+  },
+  "clock": {
+    "format": "{:%I:%M:%S %p}",
+    "interval": 1,
+    "tooltip-format": "<big>{:%Y %B}</big>\n<tt>{calendar}</tt>"
+  },
+  "disk": {
+    "interval": 30,
+    "format": " {percentage_used}%",
+    "paths": ["/"]
+  },
+  "memory": { "format": " {percentage}%" },
+  "cpu": { "interval": 1, "format": " {usage}%" },
+  "temperature": {
+    "format": " {temperatureC}°C",
+    "format-critical": " {temperatureC}°C",
+    "critical-threshold": 80,
+    "on-click": "elyterminal -e btop"
+  },
+  "battery#power": {
+    "format": "{power:.1f} W",
+    "format-full": "",
+    "format-not-charging": "",
+    "interval": 5
+  },
+  "dwl/window": { "format": "( {} )", "hide-empty": true, "max-length": 24 },
+  "dwl/tags": { "num-tags": 9, "tag-labels": ["●", "●", "●", "●", "●", "●", "●", "●", "●"] },
+  "tray": {
+    "icon-size": 14,
+    "spacing": 10,
+    "icons": {
+      "magpie": "/home/cao/.config/waybar/dwl/magpie-tray-light.png"
+    }
+  },
+  "backlight": {
+    "device": "intel_backlight",
+    "format": "{icon}",
+    "format-icons": ["", "", "", "", "", "", "", "", "", ""],
+    "on-scroll-up": "brightnessctl -q -c backlight -n 1 set 5%+",
+    "on-scroll-down": "brightnessctl -q -c backlight -n 1 set 5%-"
+  },
+  "idle_inhibitor": {
+    "format": "{icon}",
+    "format-icons": { "activated": "󰈈", "deactivated": "󰈉" }
+  },
+  "custom/colorpicker": {
+    "format": "󰈊",
+    "tooltip": false,
+    "on-click": "hyprpicker --autocopy"
+  },
+  "bluetooth": {
+    "format-on": "",
+    "format-off": "",
+    "format-disabled": "󰂲",
+    "format-connected": "󰂴",
+    "format-connected-battery": "{device_battery_percentage}% 󰂴",
+    "on-click": "blueman-manager"
+  },
+  "pulseaudio": {
+    "format": "{volume}% {icon}",
+    "format-muted": "",
+    "format-icons": { "headphones": "", "default": ["", "", ""] },
+    "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+    "on-click-right": "pavucontrol"
+  },
+  "network": {
+    "format-wifi": "",
+    "format-ethernet": "",
+    "format-disconnected": "",
+    "tooltip-format-wifi": "{essid} ({signalStrength}%)  | {ipaddr}",
+    "tooltip-format-ethernet": "{ifname} | {ipaddr}",
+    "on-click": "elyterminal -e nmtui"
+  },
+  "battery": {
+    "states": { "good": 95, "warning": 30, "critical": 20 },
+    "format": "{capacity}% {icon}",
+    "format-charging": "{capacity}% 󰂄",
+    "format-plugged": "{capacity}% 󰂄 ",
+    "format-alt": "{time} {icon}",
+    "format-icons": ["󰁻", "󰁼", "󰁾", "󰂀", "󰂂", "󰁹"]
+  }
+}

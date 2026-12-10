@@ -1,0 +1,63 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 24,
+  "modules-left": ["dwl/tags", "dwl/window"],
+  "modules-center": [],
+  "modules-right": ["tray", "cpu", "memory", "network", "pulseaudio", "backlight", "battery", "clock"],
+
+  "dwl/tags": {
+    "num-tags": 9
+  },
+  "dwl/window": {
+    "format": "{layout}",
+    "tooltip": false
+  },
+  "tray": {
+    "icon-size": 14,
+    "spacing": 6,
+    "icons": {
+      "magpie": "/home/cao/.config/waybar/retro-light/magpie-tray-dark.png"
+    }
+  },
+  "cpu": {
+    "interval": 3,
+    "format": " {usage:>3}%"
+  },
+  "memory": {
+    "interval": 5,
+    "format": " {percentage:>3}%"
+  },
+  "network": {
+    "format-wifi": " {signalStrength:>3}%",
+    "format-ethernet": "󰈀",
+    "format-linked": "󰌷",
+    "format-disconnected": "󰖪"
+  },
+  "pulseaudio": {
+    "format": "{icon} {volume:>3}%",
+    "format-icons": ["", "", ""],
+    "format-muted": "󰖁"
+  },
+  "backlight": {
+    "format": " {percent:>3}%",
+    "scroll-step": 5,
+    "min-brightness": 5,
+    "tooltip-format": "亮度 {percent}% · 滚轮调节"
+  },
+  "battery": {
+    "states": {
+      "warning": 30,
+      "critical": 15
+    },
+    "format": "{icon} {capacity:>3}%",
+    "format-icons": ["", "", "", "", ""],
+    "format-charging": "󰂄 {capacity:>3}%",
+    "format-plugged": " {capacity:>3}%"
+  },
+  "clock": {
+    "interval": 1,
+    "format": " {:%m-%d %H:%M:%S}",
+    "tooltip-format": "{:%Y-%m-%d %A}"
+  }
+}

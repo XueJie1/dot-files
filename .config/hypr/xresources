@@ -1,0 +1,2 @@
+! XWayland uses physical pixels; render Xft text at 125% (96 * 1.25).
+Xft.dpi: 120

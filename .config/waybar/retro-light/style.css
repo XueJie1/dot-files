@@ -1,0 +1,122 @@
+@define-color bg #edeae0;
+@define-color fg #252c2a;
+@define-color dim #5d6662;
+@define-color rule #b9b7a9;
+@define-color hover #dbded6;
+@define-color cyan #17615e;
+@define-color amber #80521a;
+@define-color amber_fill #edc979;
+@define-color alarm #a43832;
+
+window#waybar,
+tooltip {
+  font-family: "JetBrainsMono Nerd Font", monospace;
+  font-size: 12px;
+}
+
+/* Let GTK style tray menus, as in dwl. */
+menu {
+  font-family: "JetBrainsMono Nerd Font", sans-serif;
+  font-size: 14px;
+}
+
+window#waybar {
+  background: @bg;
+  color: @fg;
+  border-bottom: 1px solid @rule;
+}
+
+#tags button {
+  min-width: 24px;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: @dim;
+  border-top: 2px solid transparent;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+#tags button.occupied {
+  border-top-color: @cyan;
+  color: @fg;
+}
+
+#tags button:hover {
+  background: @hover;
+  color: @fg;
+}
+
+#tags button.focused {
+  background: @cyan;
+  color: @bg;
+}
+
+#tags button.urgent {
+  background: @alarm;
+  border-top-color: @alarm;
+  color: @bg;
+}
+
+#window {
+  min-width: 32px;
+  padding: 0 6px;
+  border-left: 1px solid @rule;
+  color: @amber;
+}
+
+#tray,
+#cpu,
+#memory,
+#network,
+#pulseaudio,
+#backlight,
+#battery,
+#clock {
+  padding: 0 8px;
+  border-left: 1px solid @rule;
+}
+
+#tray widget > image {
+  -gtk-icon-shadow: 0 0 1px rgba(37, 44, 42, 0.65);
+}
+
+#network,
+#pulseaudio {
+  min-width: 44px;
+}
+
+#network.disconnected,
+#pulseaudio.muted {
+  color: @dim;
+}
+
+#battery.charging,
+#battery.plugged {
+  color: @cyan;
+}
+
+#battery.warning:not(.charging):not(.plugged) {
+  color: @amber;
+}
+
+#battery.critical:not(.charging):not(.plugged) {
+  color: @alarm;
+}
+
+#clock {
+  background: @amber_fill;
+  color: @fg;
+}
+
+tooltip {
+  border-radius: 0;
+  background: @bg;
+  border: 1px solid @rule;
+}
+
+tooltip label {
+  color: @fg;
+}

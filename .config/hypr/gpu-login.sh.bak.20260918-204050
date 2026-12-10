@@ -1,0 +1,27 @@
+# Sourced by .zprofile for the SDDM Hyprland session only.
+# Create ~/.config/hypr/gpu-auto-selection to return to automatic selection.
+unset AQ_DRM_DEVICES
+if [ ! -e "$HOME/.config/hypr/gpu-auto-selection" ]; then
+    hypr_gpu_order=$(
+        attempt=0
+        while [ "$attempt" -lt 25 ]; do
+            nvidia_card=$(readlink -f /dev/dri/by-path/pci-0000:01:00.0-card)
+            intel_card=$(readlink -f /dev/dri/by-path/pci-0000:00:02.0-card)
+            if [ -c "$nvidia_card" ] && [ -r "$nvidia_card" ] && [ -w "$nvidia_card" ] &&
+               [ -c "$intel_card" ] && [ -r "$intel_card" ] && [ -w "$intel_card" ] &&
+               [ -r /dev/dri/by-path/pci-0000:01:00.0-render ] &&
+               [ -w /dev/dri/by-path/pci-0000:01:00.0-render ]; then
+                printf '%s:%s\n' "$nvidia_card" "$intel_card"
+                break
+            fi
+            attempt=$((attempt + 1))
+            sleep 0.2
+        done
+    )
+    if [ -n "$hypr_gpu_order" ]; then
+        export AQ_DRM_DEVICES="$hypr_gpu_order"
+    else
+        printf '%s\n' 'Hyprland GPU selection: devices unavailable; using automatic selection.' >&2
+    fi
+    unset hypr_gpu_order
+fi
